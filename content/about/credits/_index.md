@@ -1,6 +1,5 @@
 ---
 title: "Third-Party Credits"
-description: "Every third-party component bundled in a LibreSCRS binary, with its licence"
 layout: "simple"
 weight: 50
 ---
@@ -22,7 +21,7 @@ directory for downstream patches.
 
 ### OpenSSL (Apache-2.0)
 
-[OpenSSL](https://www.openssl.org/) 3.5.8 — cryptographic library,
+[OpenSSL](https://www.openssl.org/) 3.5.5 — cryptographic library,
 statically vendored.
 
 ---

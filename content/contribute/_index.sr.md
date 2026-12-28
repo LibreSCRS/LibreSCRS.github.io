@@ -10,7 +10,7 @@ description: "Како допринети LibreSCRS пројекту"
 
 ## Начини доприноса
 
-- **Пријавите грешку** — у спремишту у коме грешка и јесте: [LibreMiddleware](https://github.com/LibreSCRS/LibreMiddleware/issues) (комуникација са картицом, додаци, потписивање), [LibreAgent](https://github.com/LibreSCRS/LibreAgent/issues) (језгро агента, жичани протокол, Qt клијентска библиотека), [LibreLinux](https://github.com/LibreSCRS/LibreLinux/issues) (демон, упитник, PKCS#11 модул), [LibreCelik](https://github.com/LibreSCRS/LibreCelik/issues) (Qt GUI), [LibreKDE](https://github.com/LibreSCRS/LibreKDE/issues) (Plasma). Ако нисте сигурни, клијент који сте користили сасвим је добро полазиште.
+- **Пријавите грешку** — [LibreCelik пријаве](https://github.com/LibreSCRS/LibreCelik/issues), [LibreMiddleware пријаве](https://github.com/LibreSCRS/LibreMiddleware/issues)
 - **Предложите функционалност** — отворите issue на одговарајућем репозиторијуму
 - **Пошаљите Pull Request** — погледајте упутства испод
 
@@ -18,44 +18,24 @@ description: "Како допринети LibreSCRS пројекту"
 
 ## Развојно окружење
 
-Свако спремиште се гради помоћу CMake 3.24+ и C++23 преводиоца (GCC 13+ /
-Clang 17+). Граде се редом по зависностима, и свако после првог троши претходно
-као инсталиран пакет, уместо да га довлачи:
+Оба пројекта се граде помоћу CMake 3.24+. LibreMiddleware захтева C++23 компајлер (GCC 13+ / Clang 17+); LibreCelik и даље циља C++20 (прелазак на C++23 је на 4.x роадмапи).
 
 ```bash
-PREFIX=$PWD/prefix
-
-git clone https://github.com/LibreSCRS/LibreMiddleware.git
-git clone https://github.com/LibreSCRS/LibreAgent.git
-git clone https://github.com/LibreSCRS/LibreLinux.git
+# Клонирајте оба репозиторијума
 git clone https://github.com/LibreSCRS/LibreCelik.git
+git clone https://github.com/LibreSCRS/LibreMiddleware.git
 
-# 1. middleware
-cmake -S LibreMiddleware -B LibreMiddleware/build \
-      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX"
-cmake --build LibreMiddleware/build && cmake --install LibreMiddleware/build
+# Изградња LibreMiddleware
+cd LibreMiddleware
+cmake -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build
 
-# 2. агент — ClientQt је подразумевано OFF; Qt клијенту је потребан
-cmake -S LibreAgent -B LibreAgent/build \
-      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX" \
-      -DCMAKE_PREFIX_PATH="$PREFIX" \
-      -DLIBREAGENT_BUILD_CLIENT_QT=ON -DLIBREAGENT_BUILD_PKCS11_FACADE=ON
-cmake --build LibreAgent/build && cmake --install LibreAgent/build
-
-# 3. Linux домаћин — демон, упитник, PKCS#11 модул
-cmake -S LibreLinux -B LibreLinux/build \
-      -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$PREFIX" \
-      -DLIBRELINUX_USE_INSTALLED_AGENT_CORE=ON -DLIBRELINUX_USER_INSTALL=ON
-cmake --build LibreLinux/build && cmake --install LibreLinux/build
-
-# 4. GUI, према радном checkout-у агента
-cmake -S LibreCelik -B LibreCelik/build -DCMAKE_BUILD_TYPE=Release \
-      -DFETCHCONTENT_SOURCE_DIR_LIBREAGENT=$PWD/LibreAgent
-cmake --build LibreCelik/build
+# Изградња LibreCelik са локалним LibreMiddleware
+cd ../LibreCelik
+cmake -B build -DCMAKE_BUILD_TYPE=Release \
+  -DFETCHCONTENT_SOURCE_DIR_LIBREMIDDLEWARE=../LibreMiddleware
+cmake --build build
 ```
-
-LibreCelik троши **LibreAgent**, не middleware: не повезује сопствени PC/SC
-слој, јер приступ картици иде кроз агента.
 
 За детаље, погледајте [Изградња из изворног кода](/sr/developer-guide/building-from-source/).
 
@@ -63,7 +43,7 @@ LibreCelik троши **LibreAgent**, не middleware: не повезује с�
 
 ## Стандарди кодирања
 
-- C++23 свуда. Користите `std::span`, `std::format`, `std::expected`, паметне показиваче. Јавна фабрика која може да омане враћа `std::expected` — види [Обраду очекиваног исхода](/sr/developer-guide/sdk-reference/expected-result-handling/).
+- LibreMiddleware: C++23. Користите `std::span`, `std::format`, `std::expected`, паметне показиваче. LibreCelik: C++20.
 - Упозорења компајлера: `-Wall -Wextra -Wpedantic`
 - Именовање: `camelCase` за променљиве, `PascalCase` за типове. Без завршних доњих црта на члановима класе.
 - SPDX заглавља лиценце на свим изворним фајловима.
@@ -89,7 +69,7 @@ LibreCelik троши **LibreAgent**, не middleware: не повезује с�
 
 1. **Анализирајте картицу** — користите `card_mapper` CLI алат (део LibreMiddleware-а) за истраживање фајл система картице и APDU одговора. Ово је корисан први корак за разумевање садржаја картице.
 
-2. **Middleware плагин** — имплементирајте `CardPlugin` интерфејс у LibreMiddleware-у. Ово обрађује детекцију картице (ATR подударање или провера на живој конекцији) и читање података. Верзију плагин ABI-ја пријавите макроом `LIBRESCRS_DECLARE_CARD_PLUGIN`; правила су у [API политици](/sr/developer-guide/sdk-reference/api-policy/).
+2. **Middleware плагин** — имплементирајте `CardPlugin` интерфејс у LibreMiddleware-у. Ово обрађује детекцију картице (ATR подударање или провера на живој конекцији) и читање података.
 
 3. **GUI плагин** — имплементирајте `CardWidgetPlugin` интерфејс у LibreCelik-у. Ово обезбеђује Qt6 widget који приказује податке са картице.
 
